@@ -1,0 +1,18 @@
+FROM alpine:latest
+
+RUN apk add --no-cache mariadb mariadb-client
+
+
+RUN mkdir -p /var/lib/mysql /run/mysqld && \
+  chown -R mysql:mysql /var/lib/mysql && \
+  chown mysql:mysql /run/mysqld
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ARG MARIADB_PORT=3306
+EXPOSE ${MARIADB_PORT}
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+CMD ["mariadbd"]

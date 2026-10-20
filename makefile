@@ -11,11 +11,15 @@ secrets:
 
 up: secrets
 	cd srcs
-	pwd
-	docker compose up -d
+	docker compose up -d --build
 
 down:
 	cd srcs
-	pwd
 	docker compose down
 
+
+re: down up
+
+log:
+	cd srcs
+	docker compose logs -f

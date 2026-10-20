@@ -4,16 +4,12 @@ set -e
 
 if [ "$1" = "mariadbd" ]; then
   shift
-  if [ -f "$MARIADB_PORT" ]; then
+  if [ -z "$MARIADB_PORT" ]; then
     echo "[ERROR]: Missing MARIADB_PORT environment variable." >&2
     exit 1
   fi
 
   if [ ! -d /var/lib/mysql/.initialized ]; then
-    MARIADB_ROOT_PASSWORD="root"
-    MARIADB_DATABASE="wordpress"
-    MARIADB_USER="wp"
-    MARIADB_PASSWORD="wp"
     if [ -z "$MARIADB_DATABASE" ] || [ -z "$MARIADB_ROOT_PASSWORD" ] || [ -z "$MARIADB_USER" ] || [ -z "$MARIADB_PASSWORD" ]; then
       echo "[ERROR]: Missing database environment." >&2
       exit 1
@@ -37,8 +33,8 @@ EOF
     touch /var/lib/mysql/.initialized
     echo "MariaDB initialization ended successfully"
   fi
-
   echo "Starting MariaDB..."
   set -- mariadbd --user=mysql --skip-networking=0 --bind-address=0.0.0.0 --port="$MARIADB_PORT" "$@"
 fi
+
 exec "$@"

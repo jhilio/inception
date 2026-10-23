@@ -1,0 +1,25 @@
+FROM alpine:latest
+
+RUN apk add --no-cache nginx gettext-envsubst openssl
+
+RUN mkdir -p /etc/nginx/ssl \
+    && openssl req -x509 -nodes -days 365 \
+        -newkey rsa:2048 \
+        -keyout /etc/nginx/ssl/nginx.key \
+        -out /etc/nginx/ssl/nginx.crt \
+        -subj "/CN=aspenle.42.fr"
+RUN mkdir -p /etc/nginx/conf.d /etc/nginx/templates
+COPY config/nginx.conf.template /etc/nginx/templates/nginx.conf.template
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ARG NGINX_PORT=443
+EXPOSE ${NGINX_PORT}
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=5 \
+  CMD wget --no-verbose --tries=1 --no-check-certificate --spider https://localhost:${NGINX_PORT}/ || exit 1
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+CMD ["nginx", "-g", "daemon off;"]

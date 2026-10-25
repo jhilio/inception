@@ -54,8 +54,8 @@ services:
       WORDPRESS_PORT: ${WORDPRESS_PORT}
       WORDPRESS_SITE_URL: "${WORDPRESS_SITE_PREFIX}${SERVER_NAME}"
       SERVER_NAME: ${SERVER_NAME}
-      WP_ADMIN_USER: "admin"
-      WP_USER: "user"
+      WP_ADMIN_USER: ${WP_ADMIN_USER}
+      WP_USER: ${WP_USER}
     expose:
      - "${WORDPRESS_PORT}"
     secrets:

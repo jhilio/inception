@@ -1,4 +1,4 @@
-FROM alpine:latest
+FROM alpine:3.23
 
 RUN apk add --no-cache mariadb mariadb-client
 
@@ -12,6 +12,13 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 
 ARG MARIADB_PORT=3306
 EXPOSE ${MARIADB_PORT}
+#
+HEALTHCHECK --interval=5s --timeout=3s --start-period=15s --retries=5 \
+  CMD mariadb-admin ping \
+  --socket=/run/mysqld/mysqld.sock \
+  --user=root \
+  --password="$(cat /run/secrets/wp_admin_password)" \
+  --silent
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 

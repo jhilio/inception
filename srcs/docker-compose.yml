@@ -1,7 +1,6 @@
+name: inception
 
 secrets:
-  db_password:
-    file: ../secrets/db_password.txt
   wp_admin_password:
     file: ../secrets/wp_admin_password.txt
   wp_password:
@@ -15,6 +14,7 @@ volumes:
       type: none
       o: bind
       device: ${MARIA_DATABASE_PATH} 
+
   wordpress-database:
     driver: local
     driver_opts:
@@ -32,11 +32,12 @@ services:
     environment:
       MARIADB_DATABASE: ${MARIADB_DATABASE}
       MARIADB_USER: ${MARIADB_USER}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ADMIN_PASSWORD}
       MARIADB_PORT: ${MARIADB_PORT}
+    secrets:
+      - wp_password
+      - wp_admin_password
     volumes:
-      - ${HOME}/database:/var/lib/mysql
+      - maria-database:/var/lib/mysql
     networks:
       - backend
 
@@ -58,7 +59,6 @@ services:
     expose:
      - "${WORDPRESS_PORT}"
     secrets:
-      - db_password
       - wp_admin_password
       - wp_password
     depends_on:

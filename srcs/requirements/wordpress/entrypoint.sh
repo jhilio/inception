@@ -26,7 +26,6 @@ done
 
 # Check required Docker secrets.
 for SECRET in \
-  /run/secrets/db_password \
   /run/secrets/wp_admin_password \
   /run/secrets/wp_password; do
   if [ ! -s "$SECRET" ]; then
@@ -45,7 +44,6 @@ if [ "${1:-}" = "php-fpm83" ]; then
   DB_HOST="${DATABASE_HOST%:*}"
   DB_PORT="${DATABASE_HOST##*:}"
 
-  DB_PASSWORD="$(cat /run/secrets/db_password)"
   WP_ADMIN_PASSWORD="$(cat /run/secrets/wp_admin_password)"
   WP_PASSWORD="$(cat /run/secrets/wp_password)"
 
@@ -77,7 +75,7 @@ EOF
     -h "$DB_HOST" \
     -P "$DB_PORT" \
     -u "$DATABASE_USER" \
-    --password="$DB_PASSWORD" \
+    --password="$WP_PASSWORD" \
     --silent 2>/dev/null; do
     echo "[INFO] MariaDB is not ready; retrying in 2 seconds..."
     sleep 2
@@ -91,9 +89,19 @@ EOF
     wp config create \
       --dbname="$DATABASE_NAME" \
       --dbuser="$DATABASE_USER" \
-      --dbpass="$DB_PASSWORD" \
+      --dbpass="$WP_PASSWORD" \
       --dbhost="$DATABASE_HOST" \
       --allow-root
+  else
+    echo "[INFO] Updating database configuration..."
+    wp config set DB_NAME "$DATABASE_NAME" \
+      --type=constant --allow-root
+    wp config set DB_USER "$DATABASE_USER" \
+      --type=constant --allow-root
+    wp config set DB_PASSWORD "$WP_PASSWORD" \
+      --type=constant --allow-root
+    wp config set DB_HOST "$DATABASE_HOST" \
+      --type=constant --allow-root
   fi
 
   if ! wp core is-installed --allow-root; then

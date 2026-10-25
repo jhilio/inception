@@ -10,10 +10,33 @@ if [ "$1" = "mariadbd" ]; then
   fi
 
   if [ ! -d /var/lib/mysql/.initialized ]; then
-    if [ -z "$MARIADB_DATABASE" ] || [ -z "$MARIADB_ROOT_PASSWORD" ] || [ -z "$MARIADB_USER" ] || [ -z "$MARIADB_PASSWORD" ]; then
-      echo "[ERROR]: Missing database environment." >&2
+    REQUIRED_VARS="
+MARIADB_USER
+MARIADB_DATABASE
+"
+    MISSING=0
+    for VAR in $REQUIRED_VARS; do
+      eval 'VALUE=${'"$VAR"'-}'
+      if [ -z "$VALUE" ]; then
+        echo "[ERROR] Missing required environment variable: $VAR" >&2
+        MISSING=1
+      fi
+    done
+    # Check required Docker secrets.
+    for SECRET in \
+      /run/secrets/wp_admin_password \
+      /run/secrets/wp_password; do
+      if [ ! -s "$SECRET" ]; then
+        echo "[ERROR] Missing or empty Docker secret: $SECRET" >&2
+        MISSING=1
+      fi
+    done
+
+    if [ "$MISSING" -ne 0 ]; then
       exit 1
     fi
+    MARIADB_ROOT_PASSWORD="$(cat /run/secrets/wp_admin_password)"
+    MARIADB_PASSWORD="$(cat /run/secrets/wp_password)"
 
     echo "Initializing MariaDB..."
     chown -R mysql:mysql /var/lib/mysql

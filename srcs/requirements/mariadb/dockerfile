@@ -17,7 +17,7 @@ HEALTHCHECK --interval=5s --timeout=3s --start-period=15s --retries=5 \
   CMD mariadb-admin ping \
   --socket=/run/mysqld/mysqld.sock \
   --user=root \
-  --password="$(cat /run/secrets/wp_admin_password)" \
+  --password="$(cat /run/secrets/db_admin_password)" \
   --silent
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

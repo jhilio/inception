@@ -1,0 +1,51 @@
+* {
+  background-color: bisque;
+}
+
+#lien_retour a {
+  height: 10px;
+  width: 50px;
+  color: black;
+  padding: 5px;
+  background-color: gray;
+}
+#parametres_vitesse {
+  height: 80px;
+  width: fit-content;
+  padding: 5px;
+  padding-bottom: 15px;
+  background-color: gray;
+}
+#parametres_vitesse input {
+  width: fit-content;
+}
+#parametres_vitesse * {
+  background-color: gray;
+}
+
+#indicateur_slider_texte {
+  justify-content: center;
+  text-align: center;
+  display: block;
+}
+
+.button {
+  max-height: 200px;
+  max-width: 200px;
+  padding: 10px;
+  color: black;
+  background-color: gray;
+  cursor: pointer;
+}
+
+#grid {
+  height: 900px;
+  width: 900px;
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  border: 10px;
+  background-color: gray;
+  display: flexbox;
+}
+

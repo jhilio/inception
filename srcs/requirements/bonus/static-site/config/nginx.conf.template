@@ -1,0 +1,17 @@
+server {
+    listen ${STATIC_SITE_PORT};
+    server_name _;
+
+    location = / {
+        root /var/www/my-static-page;
+        try_files /page.html =404;
+    }
+    location = /page.css {
+        root /var/www/my-static-page;
+        try_files /page.css =404;
+    }
+
+    location / {
+        return 404;
+    }
+}

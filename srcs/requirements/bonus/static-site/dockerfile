@@ -1,0 +1,19 @@
+FROM alpine:3.23
+
+RUN apk add --no-cache nginx gettext-envsubst
+
+RUN mkdir -p /etc/nginx/conf.d /etc/nginx/templates
+COPY config/nginx.conf.template /etc/nginx/templates/nginx.conf.template
+
+COPY config/page.html /var/www/my-static-page/page.html 
+COPY config/page.css /var/www/my-static-page/page.css
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ARG STATIC_SITE_PORT=8081
+EXPOSE ${STATIC_SITE_PORT}
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+CMD ["nginx", "-g", "daemon off;"]

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>jeu_de_la_vie</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+
+  <body>
+    <div id="parametres_vitesse">
+      <p>
+        vitesse_de_la_simulation :
+        <br />
+        <input
+          type="range"
+          name="vitesse"
+          id="slider_vitesse"
+          min="0"
+          max="20"
+          step="1"
+          value="10"
+        />
+        <span id="indicateur_slider_texte"></span>
+      </p>
+    </div>
+
+    <div>
+      <p>
+        <!-- les boutons de controle du jeu-->
+        <button id="button_on_off" class="button">off</button>
+        <button id="button_step_by_step" class="button">avancer</button>
+        <button id="button_reset" class="button">reset</button>
+      </p>
+      <p>
+        <!-- les boutons de sauvegarde et de chargement -->
+        <button id="button_save" class="button">save</button>
+        <button id="button_load" class="button">load</button>
+        <button id="button_tableau_aleatoire" class="button">
+          tableau_aléatoire
+        </button>
+      </p>
+      <p>
+        <!-- le futur lien pour choisir le fichier -->
+        <label for="fileinput"> </label>
+          >Sélectionnez un fichier à importer :</label>
+        <br />
+        <input
+          type="file"
+          accept=".JSON"
+          id="fileinput"
+          class="button"
+          value="glissez-votre-save"
+        />
+        <br>
+        <button id="button_export_save" class="button">export_save</button>
+      </p>
+      <table id="grid"></table>
+    </div>
+  </body>
+  <script>
+    const fileInput = document.getElementById("fileinput");
+    const button_on_off = document.getElementById("button_on_off");
+    const slider = document.getElementById("slider_vitesse");
+    const indicateur_slider_vitesse = document.getElementById(
+      "indicateur_slider_texte"
+    );
+    const button_reset = document.getElementById("button_reset");
+    const button_step_by_step = document.getElementById("button_step_by_step");
+    const button_tableau_aleatoire = document.getElementById(
+      "button_tableau_aleatoire"
+    );
+
+    let taille_de_grille = 90;
+    let jeu = "inactif";
+
+    let intervalID; // Variable pour stocker l'ID de l'intervalle
+    let tableau = [];
+
+    function creerTableauVide(taille_de_grille) {
+      let tableau_en_creation = [];
+      for (let i = 0; i < taille_de_grille; i++) {
+        let ligne = [];
+        for (let j = 0; j < taille_de_grille; j++) {
+          ligne.push(0); // Remplir la ligne avec des zéros
+        }
+        tableau_en_creation.push(ligne); // Ajouter la ligne au tableau
+      }
+      return tableau_en_creation;
+    }
+    function button_switche_on_off() {
+      if (jeu == "inactif") {
+        // met en route l'intervale
+        intervalID = setInterval(
+          actualisation_calcule_des_voisines,
+          slider.value * 25
+        );
+        // met a jour le bouton
+        jeu = "actif";
+        button_on_off.innerText = "on";
+        button_on_off.backgroundcolor = "#101010";
+      } else {
+        clearInterval(intervalID); // Arrête l'intervalle
+        jeu = "inactif";
+        button_on_off.innerText = "off";
+      }
+    }
+    function editer_le_tableau(cellule) {
+      if (jeu == "inactif") {
+        // Récupérer toutes les lignes de la grille
+        let toutesLesLignes = Array.from(grid.children);
+        // Trouver l'index de la ligne contenant la cellule cliquée
+        let emplacement_y = toutesLesLignes.findIndex((ligne) =>
+          ligne.contains(cellule)
+        );
+        // Trouver l'index de la cellule cliquée contenant la cellule cliquée
+        let emplacement_x = Array.from(
+          toutesLesLignes[emplacement_y].children
+        ).indexOf(cellule);
+        // Afficher les coordonnées (X, Y) de la cellule cliquée
+        console.log(
+          "Coordonnées de la cellule cliquée : (" +
+            emplacement_x +
+            ", " +
+            emplacement_y +
+            ")"
+        );
+        if (tableau[emplacement_y][emplacement_x] === 0) {
+          tableau[emplacement_y][emplacement_x] = 1;
+        } else {
+          tableau[emplacement_y][emplacement_x] = 0;
+        }
+        actualisation_afficherGrille(tableau);
+      }
+    }
+    function detection_bouton(){
+    // detecte les mouvement du slider
+    slider.addEventListener("input", slider_vitesse_du_jeu);
+    document
+      .getElementById("parametres_vitesse")
+      .addEventListener("mouseenter", slider_surtexte);
+    document
+      .getElementById("parametres_vitesse")
+      .addEventListener("mouseleave", slider_surtexte);
+
+    // detecte le bouton on_off, celui pour avancer d'une generation, celui pour un tableau aléatoire
+    button_on_off.addEventListener("click", button_switche_on_off);
+    button_step_by_step.addEventListener("click", step_by_step);
+    button_reset.addEventListener("click", () => {
+      reset();
+    });
+
+    // detecte les boutons pour choisir la sauvegarde et charger la sauvegarde
+    document.getElementById("button_save").addEventListener("click", () => {
+      save_tableau(tableau);
+    });
+    document.getElementById("button_load").addEventListener("click", load_save);
+
+    button_tableau_aleatoire.addEventListener("click", tableau_aléatoire);
+    // detecte les boutons pour importer et exporter la sauvegarde
+    fileInput.onchange = function (event) {
+      const file = event.target.files[0];
+      save_import(file);
+    };
+    document
+      .getElementById("button_export_save")
+      .addEventListener("click", () => {
+        export_save(tableau, "save_jeu_de_la_vie.json");
+      });
+    // detecte le click sur le tableau
+    grid.addEventListener("click", function (event) {
+      editer_le_tableau(event.target);
+    });
+    }
+    // boucle principale
+    function actualisation_calcule_des_voisines() {
+      tableau_de_proximite = creerTableauVide(taille_de_grille);
+      tableau.forEach((ligne_actuelle, index_verticale) => {
+        ligne_actuelle.forEach((cellule_actuelle, index_horizontale) => {
+          if (cellule_actuelle == 1) {
+            for (let hauteur = -1; hauteur < 2; hauteur++) {
+              for (let largeur = -1; largeur < 2; largeur++) {
+                let scaneur_verticale = index_verticale + hauteur;
+                let scaneur_horizontale = index_horizontale + largeur;
+                // console.log("scaneur verticale : ", scaneur_verticale);
+                // console.log("scaneur horizontale :", scaneur_horizontale);
+
+                // si c'est la case concerné ne la compte pas
+                if (hauteur != 0 || largeur != 0) {
+                  // gere les dépasement en négatif et positif
+                  if (scaneur_verticale == taille_de_grille) {
+                    scaneur_verticale = 0;
+                  }
+                  if (scaneur_verticale == -1) {
+                    scaneur_verticale = taille_de_grille - 1;
+                  }
+                  if (scaneur_horizontale == taille_de_grille) {
+                    scaneur_horizontale = 0;
+                  }
+                  if (scaneur_horizontale == -1) {
+                    scaneur_horizontale = taille_de_grille - 1;
+                  }
+                  tableau_de_proximite[scaneur_verticale][
+                    scaneur_horizontale
+                  ] += 1;
+                }
+              }
+            }
+          }
+        });
+      });
+      // console.log("tableau_de_proximite :")
+      // tableau_de_proximite.forEach((ligne) => {
+      //   console.log(ligne)
+      // });
+      actualisation_affectation_des_vivantes(tableau_de_proximite);
+    }
+    function actualisation_affectation_des_vivantes(tableau_de_proximite) {
+      let horizontale = -1;
+      let verticale = -1;
+      let prochain_tableau = creerTableauVide(taille_de_grille);
+
+      for (
+        let ligne_actuelle = 0;
+        ligne_actuelle < taille_de_grille;
+        ligne_actuelle++
+      ) {
+        verticale += 1;
+        horizontale = -1;
+        for (
+          let cellule_actuelle = 0;
+          cellule_actuelle < taille_de_grille;
+          cellule_actuelle++
+        ) {
+          horizontale += 1;
+          if (
+            tableau_de_proximite[verticale][horizontale] == 3 ||
+            (tableau_de_proximite[verticale][horizontale] == 2 &&
+              tableau[verticale][horizontale] == 1)
+          ) {
+            // console.log("vivante",verticale,horizontale)
+            prochain_tableau[verticale][horizontale] = 1;
+          } else {
+            // console.log("morte",verticale,horizontale)
+            prochain_tableau[verticale][horizontale] = 0;
+          }
+        }
+      }
+
+      tableau = prochain_tableau;
+      actualisation_afficherGrille(tableau);
+    }
+    function actualisation_afficherGrille(tableau) {
+      let grid = document.getElementById("grid");
+      while (grid.firstChild) {
+        grid.removeChild(grid.firstChild);
+      }
+      tableau.forEach((row) => {
+        let ligne = document.createElement("tr");
+        row.forEach((cellule) => {
+          let celluleElement = document.createElement("td");
+          // Définir la couleur en fonction de la valeur de la cellule
+          if (cellule === 1) {
+            celluleElement.style.backgroundColor = "white"; // Exemple de couleur pour la valeur 1
+          } else {
+            celluleElement.style.backgroundColor = "black"; // Exemple de couleur pour la valeur 0
+          }
+          ligne.appendChild(celluleElement);
+        });
+        grid.appendChild(ligne);
+      });
+    }
+    // gestion des sauvegarde
+    function slider_vitesse_du_jeu() {
+      indicateur_slider_vitesse.innerText =
+        this.value * -1 + 22 + "\n génération par seconde";
+      if (this.value == 0) {
+        indicateur_slider_vitesse.innerText =
+          "∞" + " de génération par seconde";
+      }
+      // met a jour l'interval
+      if (jeu == "actif") {
+        clearInterval(intervalID);
+        intervalID = setInterval(
+          actualisation_calcule_des_voisines,
+          this.value * 25
+        );
+      }
+    }
+    function slider_surtexte() {
+      indicateur_slider_vitesse.innerText =
+        slider.value * -1 + 22 + "\n génération par seconde";
+      if (slider.value == 0) {
+        indicateur_slider_vitesse.innerText = "∞ de génération par seconde";
+      }
+      if (indicateur_slider_vitesse.style.display === "block") {
+        indicateur_slider_vitesse.style.display = "none";
+      } else {
+        indicateur_slider_vitesse.style.display = "block";
+      }
+    }
+    function step_by_step() {
+      if (jeu == "actif") {
+        button_switche_on_off();
+      }
+      actualisation_calcule_des_voisines();
+    }
+    function tableau_aléatoire() {
+      tableau = creerTableauVide(taille_de_grille)
+      tableau = tableau.map((ligne) => {
+        return ligne.map((cellule) => {
+          let random = Math.random();
+          // Si le nombre aléatoire est supérieur ou égal à 0.9 (soit 9/10), change la valeur de la cellule
+          if (random >= 0.8) {
+            return cellule === 0 ? 1 : 0; // Inverse la valeur de la cellule (0 devient 1 et vice versa)
+          } else {
+            return cellule; // Sinon, laisse la valeur de la cellule inchangée
+          }
+        });
+      });
+      actualisation_afficherGrille(tableau);
+    }
+    function reset() {
+      tableau = creerTableauVide(taille_de_grille);
+      if (jeu == "actif") {
+        button_switche_on_off();
+      }
+      actualisation_afficherGrille(tableau);
+    }
+    function save_tableau(tableau) {
+      // Sauvegarde du tableau dans le stockage local
+      localStorage.setItem("tableau", JSON.stringify(tableau));
+      console.log(localStorage + " sauvegarde effectué");
+    }
+    function load_save() {
+      // Chargement du tableau depuis le stockage local
+      tableau = JSON.parse(localStorage.getItem("tableau"));
+      actualisation_afficherGrille(tableau);
+    }
+    function save_import(file) {
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const contenuFichier = e.target.result;
+        const tableau_importer = JSON.parse(contenuFichier);
+
+         // lance le chargement de la save
+        tableau = JSON.parse(JSON.stringify(tableau_importer));
+      actualisation_afficherGrille(tableau);
+      console.log("Fichier importé avec succès :", tableau_importer);
+      };
+      reader.readAsText(file);
+      // réinitialise l'input
+      fileInput.value =""
+    }
+    function export_save(tableau, nomFichier) {
+      // Convertir le tableau en chaîne JSON
+      const tableauJSON = JSON.stringify(tableau);
+
+      // Créer un objet Blob contenant le contenu JSON
+      const blob = new Blob([tableauJSON], { type: "application/json" });
+
+      // Créer un URL pour le Blob
+      // Créer un lien de téléchargement
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = nomFichier;
+
+      document.body.appendChild(link);
+      link.click();
+
+      // Nettoyer après le téléchargement
+      URL.revokeObjectURL(url);
+      document.body.removeChild(link);
+    }
+
+    //
+    //
+    //
+    // initialise la grille
+    if (tableau.length === 0) {
+      tableau = creerTableauVide(taille_de_grille);
+      actualisation_afficherGrille(tableau);
+    }
+    // lance la detection des boutons
+    detection_bouton()
+    
+  </script>
+</html>

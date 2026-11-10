@@ -4,13 +4,13 @@ set -eu
 # Check required environment variables.
 REQUIRED_VARS="
 DATABASE_NAME
-DATABASE_USER
 DATABASE_HOST
 WORDPRESS_PORT
 WORDPRESS_SITE_URL
 SERVER_NAME
 WP_ADMIN_USER
 WP_USER
+DB_WP_USER
 "
 
 MISSING=0
@@ -27,7 +27,8 @@ done
 # Check required Docker secrets.
 for SECRET in \
   /run/secrets/wp_admin_password \
-  /run/secrets/wp_password; do
+  /run/secrets/wp_user_password \
+  /run/secrets/db_wp_password; do
   if [ ! -s "$SECRET" ]; then
     echo "[ERROR] Missing or empty Docker secret: $SECRET" >&2
     MISSING=1
@@ -45,7 +46,8 @@ if [ "${1:-}" = "php-fpm83" ]; then
   DB_PORT="${DATABASE_HOST##*:}"
 
   WP_ADMIN_PASSWORD="$(cat /run/secrets/wp_admin_password)"
-  WP_PASSWORD="$(cat /run/secrets/wp_password)"
+  WP_PASSWORD="$(cat /run/secrets/wp_user_password)"
+  DB_WP_PASSWORD="$(cat /run/secrets/db_wp_password)"
 
   echo "[INFO] Configuring PHP-FPM on port $WORDPRESS_PORT..."
 
@@ -74,8 +76,8 @@ EOF
   until mariadb-admin ping \
     -h "$DB_HOST" \
     -P "$DB_PORT" \
-    -u "$DATABASE_USER" \
-    --password="$WP_PASSWORD" \
+    -u "$DB_WP_USER" \
+    --password="$DB_WP_PASSWORD" \
     --silent 2>/dev/null; do
     echo "[INFO] MariaDB is not ready; retrying in 2 seconds..."
     sleep 2
@@ -88,17 +90,17 @@ EOF
 
     wp config create \
       --dbname="$DATABASE_NAME" \
-      --dbuser="$DATABASE_USER" \
-      --dbpass="$WP_PASSWORD" \
+      --dbuser="$DB_WP_USER" \
+      --dbpass="$DB_WP_PASSWORD" \
       --dbhost="$DATABASE_HOST" \
       --allow-root
   else
     echo "[INFO] Updating database configuration..."
     wp config set DB_NAME "$DATABASE_NAME" \
       --type=constant --allow-root
-    wp config set DB_USER "$DATABASE_USER" \
+    wp config set DB_USER "$DB_WP_USER" \
       --type=constant --allow-root
-    wp config set DB_PASSWORD "$WP_PASSWORD" \
+    wp config set DB_PASSWORD "$DB_WP_PASSWORD" \
       --type=constant --allow-root
     wp config set DB_HOST "$DATABASE_HOST" \
       --type=constant --allow-root
@@ -119,7 +121,7 @@ EOF
       "$WP_USER" \
       "$WP_USER@$SERVER_NAME" \
       --role=author \
-      --user_pass="$WP_PASSWORD" \
+      --user_pass="$WP_USER_PASSWORD" \
       --allow-root
   else
     echo "[INFO] WordPress is already installed."

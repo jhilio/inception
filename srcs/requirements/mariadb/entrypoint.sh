@@ -9,10 +9,13 @@ if [ "$1" = "mariadbd" ]; then
     exit 1
   fi
 
-  if [ ! -d /var/lib/mysql/.initialized ]; then
+  if [ ! -f /var/lib/mysql/.initialized ]; then
     REQUIRED_VARS="
+MARIADB_DATABASE_NAME
+MARIADB_PORT
+MARIADB_ADMIN_USER
 MARIADB_USER
-MARIADB_DATABASE
+DB_WP_USER
 "
     MISSING=0
     for VAR in $REQUIRED_VARS; do
@@ -24,8 +27,9 @@ MARIADB_DATABASE
     done
     # Check required Docker secrets.
     for SECRET in \
-      /run/secrets/wp_admin_password \
-      /run/secrets/wp_password; do
+      /run/secrets/db_admin_password \
+      /run/secrets/db_user_password \
+      /run/secrets/db_wp_password; do
       if [ ! -s "$SECRET" ]; then
         echo "[ERROR] Missing or empty Docker secret: $SECRET" >&2
         MISSING=1
@@ -35,8 +39,9 @@ MARIADB_DATABASE
     if [ "$MISSING" -ne 0 ]; then
       exit 1
     fi
-    MARIADB_ROOT_PASSWORD="$(cat /run/secrets/wp_admin_password)"
-    MARIADB_PASSWORD="$(cat /run/secrets/wp_password)"
+    ADMIN_PASSWORD="$(cat /run/secrets/db_admin_password)"
+    USER_PASSWORD="$(cat /run/secrets/db_user_password)"
+    DB_WP_PASSWORD="$(cat /run/secrets/db_wp_password)"
 
     echo "Initializing MariaDB..."
     chown -R mysql:mysql /var/lib/mysql
@@ -47,10 +52,25 @@ MARIADB_DATABASE
     # start basic data in database value if needed
     mariadbd --user=mysql --datadir=/var/lib/mysql --bootstrap <<EOF
 FLUSH PRIVILEGES;
-ALTER USER 'root'@'localhost' IDENTIFIED BY '${MARIADB_ROOT_PASSWORD}';
-CREATE DATABASE IF NOT EXISTS ${MARIADB_DATABASE};
-CREATE USER IF NOT EXISTS '${MARIADB_USER}'@'%' IDENTIFIED BY '${MARIADB_PASSWORD}';
-GRANT ALL PRIVILEGES ON ${MARIADB_DATABASE}.* TO '${MARIADB_USER}'@'%';
+
+ALTER USER 'root'@'localhost'
+IDENTIFIED BY '${ADMIN_PASSWORD}';
+
+CREATE DATABASE IF NOT EXISTS \`${MARIADB_DATABASE_NAME}\`;
+
+CREATE USER '${MARIADB_USER}'@'%'
+IDENTIFIED BY '${USER_PASSWORD}';
+
+GRANT ALL PRIVILEGES ON \`${MARIADB_DATABASE_NAME}\`.* 
+TO '${MARIADB_USER}'@'%';
+
+CREATE USER '${DB_WP_USER}'@'%'
+IDENTIFIED BY '${DB_WP_PASSWORD}';
+
+GRANT ALL PRIVILEGES ON \`${MARIADB_DATABASE_NAME}\`.* 
+TO '${DB_WP_USER}'@'%';
+
+
 FLUSH PRIVILEGES;
 EOF
     touch /var/lib/mysql/.initialized

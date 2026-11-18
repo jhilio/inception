@@ -1,4 +1,6 @@
 .ONESHELL:
+.PHONY: secrets
+.SILENT: 
 
 secrets:
 	mkdir -p secrets
@@ -9,11 +11,14 @@ secrets:
 	printf '%s' 'wp_admin_password' > secrets/wp_admin_password.txt
 	printf '%s' 'wp_user_password' > secrets/wp_user_password.txt
 	chmod 600 secrets/*.txt
+	echo """THIS IS ONLY A TEMPLATE
+	PLEASE FILL IN REAL SECRETS"""
 
 
 dir:
-	mkdir -p ~/data/wordpressdatabase/
-	mkdir -p ~/data/mariadatabase/
+	mkdir -p /home/azur/data/wordpressdatabase/
+	mkdir -p /home/azur/data/mariadatabase/
+	mkdir -p /home/azur/data/redisdatabase/
 
 up: dir
 	cd srcs
@@ -24,6 +29,11 @@ down: dir
 	docker compose down
 
 re: down up
+
+
+status: 
+	cd srcs
+	docker compose ps
 
 test: dir
 	cd srcs

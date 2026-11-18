@@ -11,6 +11,7 @@ SERVER_NAME
 WP_ADMIN_USER
 WP_USER
 DB_WP_USER
+REDIS_PORT
 "
 
 MISSING=0
@@ -46,7 +47,7 @@ if [ "${1:-}" = "php-fpm83" ]; then
   DB_PORT="${DATABASE_HOST##*:}"
 
   WP_ADMIN_PASSWORD="$(cat /run/secrets/wp_admin_password)"
-  WP_PASSWORD="$(cat /run/secrets/wp_user_password)"
+  WP_USER_PASSWORD="$(cat /run/secrets/wp_user_password)"
   DB_WP_PASSWORD="$(cat /run/secrets/db_wp_password)"
 
   echo "[INFO] Configuring PHP-FPM on port $WORDPRESS_PORT..."
@@ -104,8 +105,8 @@ EOF
       --type=constant --allow-root
     wp config set DB_HOST "$DATABASE_HOST" \
       --type=constant --allow-root
-  fi
 
+  fi
   if ! wp core is-installed --allow-root; then
     echo "[INFO] Installing WordPress..."
 
@@ -126,7 +127,23 @@ EOF
   else
     echo "[INFO] WordPress is already installed."
   fi
+  # Install and configure Redis Object Cache.
 
+  if ! wp plugin is-installed redis-cache --allow-root; then
+    echo "[INFO] Installing Redis Object Cache plugin..."
+    wp plugin install redis-cache --allow-root
+    echo "[INFO] Configuring Redis Object Cache..."
+    wp config set WP_REDIS_HOST "redis" \
+      --type=constant --allow-root
+    wp config set WP_REDIS_PORT "$REDIS_PORT" \
+      --raw --type=constant --allow-root
+    wp config set WP_CACHE true \
+      --raw --type=constant --allow-root
+    wp plugin activate redis-cache --allow-root
+  fi
+
+  wp redis enable --allow-root
+  #
   chown -R nobody:nobody "$WP_DIR"
 
   echo "[INFO] WordPress initialization complete."

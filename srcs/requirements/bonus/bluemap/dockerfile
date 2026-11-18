@@ -1,0 +1,23 @@
+
+FROM alpine
+
+RUN mkdir -p /bluemap
+RUN apk add --no-cache openjdk25-jre-headless curl jq gettext-envsubst && \
+    URL=$(curl -fsSL https://api.github.com/repos/BlueMap-Minecraft/BlueMap/releases/latest \
+      | jq -er '.assets[] | select(.name | endswith("cli.jar")) | .browser_download_url' \
+      | head -n 1) && \
+    curl -fL "$URL" -o /bluemap/bluemap_cli.jar
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=5 \
+  CMD nc -z 127.0.0.1 ${BLUEMAP_PORT} || exit 1
+
+ARG BLUEMAP_WORLD_PATH
+ARG BLUEMAP_PORT=8100
+EXPOSE ${BLUEMAP_PORT}
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["sh", "-c", "cd /bluemap && java -jar bluemap_cli.jar -ruw"]
+

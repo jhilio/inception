@@ -16,4 +16,7 @@ EXPOSE ${STATIC_SITE_PORT}
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=5 \
+  CMD nc -z 127.0.0.1 ${STATIC_SITE_PORT} || exit 1
+
 CMD ["nginx", "-g", "daemon off;"]

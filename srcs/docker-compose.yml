@@ -20,13 +20,24 @@ volumes:
       type: none
       o: bind
       device: ${MARIA_DATABASE_PATH} 
-
   wordpress-database:
     driver: local
     driver_opts:
       type: none
       o: bind
       device: ${WORDPRESS_DATABASE_PATH} 
+  redis-database:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${REDIS_DATABASE_PATH}
+  mc_world:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${BLUEMAP_WORLD_PATH} 
 
 services:
   db:
@@ -60,6 +71,7 @@ services:
       DATABASE_NAME: ${MARIADB_DATABASE_NAME}
       DATABASE_HOST: db:${MARIADB_PORT}
       WORDPRESS_PORT: ${WORDPRESS_PORT}
+      REDIS_PORT: ${REDIS_PORT}
       WORDPRESS_SITE_URL: "${WORDPRESS_SITE_PREFIX}${SERVER_NAME}"
       SERVER_NAME: ${SERVER_NAME}
       WP_ADMIN_USER: ${WP_ADMIN_USER}
@@ -72,7 +84,10 @@ services:
       - wp_user_password
       - db_wp_password
     depends_on:
-      - db
+      db:
+        condition: service_started
+      redis:
+        condition: service_healthy
     networks:
       - backend
       - frontend
@@ -128,6 +143,35 @@ services:
       - "${STATIC_SITE_PORT}:${STATIC_SITE_PORT}"
     networks:
       - frontend
+  redis:
+    build:
+      context: requirements/bonus/redis
+      dockerfile: dockerfile
+    image: my-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PORT: ${REDIS_PORT}
+    expose:
+      - "${REDIS_PORT}"
+    networks:
+      - backend
+    volumes:
+      - redis-database:/data
+  
+  bluemap:
+    build:
+      context: requirements/bonus/bluemap
+      dockerfile: dockerfile
+    image: bluemap
+    restart: unless-stopped
+    environment:
+      BLUEMAP_PORT: ${BLUEMAP_PORT}
+    ports:
+      - "${BLUEMAP_PORT}:${BLUEMAP_PORT}"
+    volumes:
+      - mc_world:/bluemap/world
+
+
 
 
 networks:

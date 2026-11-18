@@ -1,4 +1,4 @@
-FROM alpine:3.23
+FROM alpine:3.21
 
 RUN apk add --no-cache php83 php83-session php83-mysqli wget
 
@@ -8,7 +8,9 @@ RUN mkdir -p /var/www/adminer \
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-EXPOSE 8080
+
+ARG ADMINER_PORT=8100
+EXPOSE ${ADMINER_PORT}
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["sh", "-c", "exec php -S 0.0.0.0:${ADMINER_PORT} -t /var/www/adminer"]

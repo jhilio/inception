@@ -7,6 +7,7 @@ RUN apk add --no-cache \
 	php83-tokenizer \
 	php83-mysqli \
 	php83-curl \
+  php83-ctype \
 	php83-gd \
 	php83-intl \
 	php83-mbstring \
@@ -18,6 +19,7 @@ RUN apk add --no-cache \
 	php83-dom \
 	php83-exif \
 	php83-fileinfo \
+  php83-pecl-redis \
 	wget \
 	mariadb-client \
 	ca-certificates

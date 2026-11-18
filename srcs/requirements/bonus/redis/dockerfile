@@ -1,0 +1,18 @@
+FROM alpine:3.23
+
+RUN apk add --no-cache redis
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ARG REDIS_PORT=6379
+EXPOSE ${REDIS_PORT}
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=5s --retries=5 \
+    CMD redis-cli -p ${REDIS_PORT} ping | grep -q PONG || exit 1
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+CMD ["redis-server", "/etc/redis/redis.conf", "--daemonize", "no"]
+

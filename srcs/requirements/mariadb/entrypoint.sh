@@ -48,8 +48,6 @@ DB_WP_USER
     mariadb-install-db \
       --user=mysql \
       --datadir=/var/lib/mysql
-
-    # start basic data in database value if needed
     mariadbd --user=mysql --datadir=/var/lib/mysql --bootstrap <<EOF
 FLUSH PRIVILEGES;
 

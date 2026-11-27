@@ -11,6 +11,8 @@ secrets:
     file: ../secrets/wp_admin_password.txt
   wp_user_password:
     file: ../secrets/wp_user_password.txt
+  ftp_password:
+    file: ../secrets/ftp_password.txt
 
 
 volumes:
@@ -162,7 +164,7 @@ services:
     build:
       context: requirements/bonus/bluemap
       dockerfile: dockerfile
-    image: bluemap
+    image: my-bluemap
     restart: unless-stopped
     environment:
       BLUEMAP_PORT: ${BLUEMAP_PORT}
@@ -171,7 +173,25 @@ services:
     volumes:
       - mc_world:/bluemap/world
 
-
+  pure-ftpd:
+    build:
+      context: ./requirements/bonus/pure-ftpd
+      dockerfile: dockerfile
+    image: my-pure-ftpd
+    restart: unless-stopped
+    environment:
+      FTP_USER: ${FTP_USER}
+      FTP_PORT: ${FTP_PORT}
+      FTP_PASSIVE_MIN_PORT: ${FTP_PASSIVE_MIN_PORT}
+      FTP_PASSIVE_MAX_PORT: ${FTP_PASSIVE_MAX_PORT}
+    ports:
+      - "${FTP_PORT}:${FTP_PORT}"
+      - "${FTP_PASSIVE_MIN_PORT}-${FTP_PASSIVE_MAX_PORT}:${FTP_PASSIVE_MIN_PORT}-${FTP_PASSIVE_MAX_PORT}"
+    secrets:
+      - ftp_password
+    volumes:
+      - wordpress-database:/var/www/html
+      
 
 
 networks:

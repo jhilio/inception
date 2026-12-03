@@ -128,25 +128,27 @@ The default data locations are defined under `~/data/` and can be customised thr
 
 ### Prerequisites
 
-Make sure the following tools are installed:
+Before setting up the project, make sure the following tools are installed:
 
-- Make
-- Docker
-- Docker Compose
+| Tool | Purpose |
+| --- | --- |
+| **Make** | Executes the commands defined in the Makefile. |
+| **Docker** | Builds and runs the containers. |
+| **Docker Compose** | Manages the multi-container application and its services. |
+| **Docker group** | your user must be in the docker group |
 
 Docker Compose must be available through the `docker compose` command.
 
-You can verify the installation with:
+You can check that the tools are installed by running:
 
 ```bash
 make --version
 docker --version
 docker compose version
+groups
 ```
 
-Make sure the Docker daemon is running.
-
-### Installation and configuration
+Make sure the Docker daemon is running before launching the project.### Installation and configuration
 
 **1. Clone the repository**
 

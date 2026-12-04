@@ -82,48 +82,6 @@ The `docker-compose.yml` file defines the infrastructure, including services, ne
 
 The `Makefile` provides shortcuts for common operations such as generating secrets, creating data directories and managing the containers.
 
-### Technical comparisons
-
-#### Virtual Machines vs Docker
-
-| Virtual Machines | Docker |
-| --- | --- |
-| Each VM runs its own operating system. | Containers share the host operating system kernel. |
-| Requires more system resources. | Generally lighter and more resource-efficient. |
-| Usually takes longer to start. | Containers start quickly. |
-| Provides hardware-level virtualisation. | Provides process isolation through containerisation. |
-
-#### Secrets vs Environment Variables
-
-| Secrets | Environment Variables |
-| --- | --- |
-| Designed to handle sensitive information. | Primarily intended for application configuration. |
-| Can be provided to containers through dedicated secret files. | Values are passed through the container environment. |
-| Avoids directly exposing passwords in configuration files. | Values may be visible through container inspection and process environments. |
-| Requires additional configuration. | Easy to configure and use. |
-
-#### Docker Network vs Host Network
-
-| Docker Network | Host Network |
-| --- | --- |
-| Provides an isolated network for containers. | Shares the host's network namespace. |
-| Containers can communicate using service names. | Containers use the host's network interfaces directly. |
-| Allows better network isolation. | Provides less network isolation. |
-| Port publishing can control external access. | Containers share the host's network ports. |
-
-#### Docker Volumes vs Bind Mounts
-
-| Docker Volumes | Bind Mounts |
-| --- | --- |
-| Managed by Docker. | Managed directly through host filesystem paths. |
-| Stored in Docker-managed locations. | Stored at explicitly defined host locations. |
-| Easier to manage independently of the host directory structure. | Allows direct access to files from the host. |
-| Well suited for persistent application data. | Useful when specific host paths are required. |
-
-The default data locations are defined under `~/data/` and can be customised through the `.env` configuration.
-
----
-
 ## Instructions
 
 ### Prerequisites
@@ -175,6 +133,7 @@ Generate the secret files using the Makefile:
 
 ```bash
 make secrets
+make create_databases
 ```
 
 The generated files contain placeholder values. Replace them with actual secure passwords before launching the infrastructure.
@@ -214,6 +173,48 @@ This repository includes two additional documentation files:
 
 - **[USER_DOC.md](USER_DOC.md):** Explains how to use the infrastructure, access the website, manage credentials and check service status.
 - **[DEV_DOC.md](DEV_DOC.md):** Explains the development environment, configuration, Docker commands, container management and persistent data.
+
+---
+
+### Technical comparisons
+
+#### Virtual Machines vs Docker
+
+| Virtual Machines | Docker |
+| --- | --- |
+| Each VM runs its own operating system. | Containers share the host operating system kernel. |
+| Requires more system resources. | Generally lighter and more resource-efficient. |
+| Usually takes longer to start. | Containers start quickly. |
+| Provides hardware-level virtualisation. | Provides process isolation through containerisation. |
+
+#### Secrets vs Environment Variables
+
+| Secrets | Environment Variables |
+| --- | --- |
+| Designed to handle sensitive information. | Primarily intended for application configuration. |
+| Can be provided to containers through dedicated secret files. | Values are passed through the container environment. |
+| Avoids directly exposing passwords in configuration files. | Values may be visible through container inspection and process environments. |
+| Requires additional configuration. | Easy to configure and use. |
+
+#### Docker Network vs Host Network
+
+| Docker Network | Host Network |
+| --- | --- |
+| Provides an isolated network for containers. | Shares the host's network namespace. |
+| Containers can communicate using service names. | Containers use the host's network interfaces directly. |
+| Allows better network isolation. | Provides less network isolation. |
+| Port publishing can control external access. | Containers share the host's network ports. |
+
+#### Docker Volumes vs Bind Mounts
+
+| Docker Volumes | Bind Mounts |
+| --- | --- |
+| Managed by Docker. | Managed directly through host filesystem paths. |
+| Stored in Docker-managed locations. | Stored at explicitly defined host locations. |
+| Easier to manage independently of the host directory structure. | Allows direct access to files from the host. |
+| Well suited for persistent application data. | Useful when specific host paths are required. |
+
+The default data locations are defined under `~/data/` and can be customised through the `.env` configuration.
 
 ---
 

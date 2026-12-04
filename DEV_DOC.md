@@ -129,6 +129,7 @@ To generate the initial secret files, run:
 
 ```bash
 make secrets
+make create_databases
 ```
 
 **Important:** The `secrets` target creates template passwords. These are placeholders and must be replaced with actual passwords before launching the project.
